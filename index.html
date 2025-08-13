@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Word Finder Game</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            background: #f4f4f4;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        #left-section, #right-section {
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #game-board {
+            display: grid;
+            grid-template-columns: repeat(5, 50px);
+            gap: 10px;
+            perspective: 1000px;
+        }
+
+        .letter {
+            width: 50px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+            background: #ffffff;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            cursor: pointer;
+            transform: translateZ(0);
+            transition: transform 0.3s, background 0.3s, color 0.3s;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+        }
+
+        .letter:hover {
+            transform: translateZ(15px) rotate(3deg);
+            background: #e0e0e0;
+        }
+
+        .letter.selected {
+            background: #007bff;
+            color: #fff;
+            border: 2px solid #0056b3;
+        }
+
+        #right-section {
+            background: #fff;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+        }
+
+        #score, #selected-word {
+            font-size: 18px;
+            margin-bottom: 10px;
+        }
+
+        button {
+            padding: 10px 20px;
+            font-size: 16px;
+            background: #007bff;
+            color: #fff;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background 0.3s, transform 0.2s;
+        }
+
+        button:hover {
+            background: #0056b3;
+            transform: scale(1.05);
+        }
+
+        button:active {
+            transform: scale(0.95);
+        }
+
+        #add-word-container {
+            margin-top: 20px;
+        }
+
+        #add-word-container textarea {
+            width: 100%;
+            padding: 10px;
+            font-size: 16px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            margin-bottom: 10px;
+        }
+
+        #add-word-container button {
+            width: 100%;
+            padding: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div id="left-section">
+        <h1>Word Play Game</h1>
+        <div id="game-board"></div>
+    </div>
+
+    <div id="right-section">
+        <div id="mode-selection">
+            <button id="fixed-words-mode">Play with Fixed Words</button>
+            <button id="custom-words-mode">Play with Your Words</button>
+        </div>
+        <div id="score">Score: 0</div>
+        <div id="selected-word">Selected Word: </div>
+        <button id="submit-word">Submit Word</button>
+
+        <div id="add-word-container" style="display: none;">
+            <textarea id="new-words" placeholder="Enter words separated by commas"></textarea>
+            <button id="add-words">Add Words</button>
+        </div>
+    </div>
+
+    <script>
+        const fixedWords = ["CAT", "DOG", "BIRD", "FISH", "MOUSE"];
+        const gameBoard = document.getElementById("game-board");
+        const selectedWordElement = document.getElementById("selected-word");
+        const scoreElement = document.getElementById("score");
+        const newWordsTextarea = document.getElementById("new-words");
+        const addWordContainer = document.getElementById("add-word-container");
+
+        let selectedWord = "";
+        let score = 0;
+        let currentWords = [];
+
+        function createBoard(wordArray) {
+            gameBoard.innerHTML = ""; // Clear the current board
+            const allLetters = wordArray.join("").split("");
+            const shuffledLetters = allLetters.sort(() => Math.random() - 0.5);
+            shuffledLetters.forEach(letter => {
+                const letterElement = document.createElement("div");
+                letterElement.textContent = letter;
+                letterElement.className = "letter";
+                letterElement.addEventListener("click", () => toggleLetterSelection(letterElement));
+                gameBoard.appendChild(letterElement);
+            });
+        }
+
+        function toggleLetterSelection(element) {
+            const letter = element.textContent;
+            if (element.classList.contains("selected")) {
+                element.classList.remove("selected");
+                selectedWord = selectedWord.replace(letter, "");
+            } else {
+                element.classList.add("selected");
+                selectedWord += letter;
+            }
+            selectedWordElement.textContent = `Selected Word: ${selectedWord}`;
+        }
+
+        function submitWord() {
+            if (currentWords.includes(selectedWord)) {
+                score += selectedWord.length;
+                scoreElement.textContent = `Score: ${score}`;
+                alert(`Good job! You found the word: ${selectedWord}`);
+            } else {
+                alert("Invalid word. Try again!");
+            }
+            resetBoard();
+        }
+
+        function resetBoard() {
+            selectedWord = "";
+            selectedWordElement.textContent = "Selected Word: ";
+            Array.from(gameBoard.children).forEach(child => {
+                child.classList.remove("selected");
+            });
+        }
+
+        function addWords() {
+            const newWords = newWordsTextarea.value.toUpperCase().split(",").map(word => word.trim()).filter(word => /^[A-Z]+$/.test(word));
+            if (newWords.length > 0) {
+                currentWords = newWords;
+                createBoard(currentWords);
+                alert("New words added successfully!");
+                newWordsTextarea.value = "";
+                addWordContainer.style.display = "none";
+            } else {
+                alert("Please enter valid words separated by commas.");
+            }
+        }
+
+        function initializeFixedWordsMode() {
+            currentWords = [...fixedWords];
+            addWordContainer.style.display = "none";
+            createBoard(currentWords);
+        }
+
+        function initializeCustomWordsMode() {
+            addWordContainer.style.display = "block";
+            gameBoard.innerHTML = "";
+        }
+
+        document.getElementById("submit-word").addEventListener("click", submitWord);
+        document.getElementById("add-words").addEventListener("click", addWords);
+        document.getElementById("fixed-words-mode").addEventListener("click", initializeFixedWordsMode);
+        document.getElementById("custom-words-mode").addEventListener("click", initializeCustomWordsMode);
+
+        // Initialize the game with fixed words mode by default
+        initializeFixedWordsMode();
+    </script>
+</body>
+</html>
